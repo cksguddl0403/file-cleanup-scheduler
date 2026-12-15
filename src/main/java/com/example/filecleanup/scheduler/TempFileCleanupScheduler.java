@@ -25,14 +25,6 @@ import lombok.extern.slf4j.Slf4j;
 @Component
 public class TempFileCleanupScheduler {
 
-    /** 저장 시 사용하는 일자 폴더 포맷 (일자별 하위 폴더명) */
-    private static final DateTimeFormatter DAY_FORMATTER = DateTimeFormatter.ofPattern("dd");
-
-    /** 삭제 대상 = 실행일 - 2일 (1일 보관 + 1일 갭) */
-    private static final long DELETE_GAP_DAYS = 2L;
-
-    private static final ZoneId ZONE_SEOUL = ZoneId.of("Asia/Seoul");
-
     @Value("${tempfile.dir}")
     private String tempFileDir;
 
@@ -44,8 +36,8 @@ public class TempFileCleanupScheduler {
      */
     @Scheduled(cron = "0 10 0 * * *", zone = "Asia/Seoul")
     public void deleteExpiredFiles() {
-        LocalDate targetDate = getTargetDate(LocalDate.now(ZONE_SEOUL));
-        Path targetDir = Paths.get(tempFileDir, targetDate.format(DAY_FORMATTER));
+        LocalDate targetDate = getTargetDate(LocalDate.now(ZoneId.of("Asia/Seoul")));
+        Path targetDir = Paths.get(tempFileDir, targetDate.format(DateTimeFormatter.ofPattern("dd")));
 
         log.info("[FileCleanScheduler] - Start | targetDate={}, targetDir={}", targetDate, targetDir);
 
@@ -73,7 +65,7 @@ public class TempFileCleanupScheduler {
      * @return 삭제 대상 일자 (today - 2일)
      */
     static LocalDate getTargetDate(LocalDate today) {
-        return today.minusDays(DELETE_GAP_DAYS);
+        return today.minusDays(2); // 1일 보관 + 1일 갭
     }
 
     /**
